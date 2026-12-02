@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- segurança: a página não carrega scripts, imagens nem conexões de fora (só as fontes do Google) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>~ home</title>
 <script>
   /* aplica as cores/tamanhos salvos antes da primeira pintura (evita flash do tema padrão) */
@@ -552,7 +554,7 @@ function ensureFont(name) {
 /* ═══════════════════════════════════
    ESTADO
 ═══════════════════════════════════ */
-const STORE = 'sp3_state', STORE_OLD = 'sp2_state', STORE_CSS = 'sp3_css';
+const STORE = 'sp3_state', STORE_OLD = 'sp2_state', STORE_CSS = 'sp3_css', STORE_ART = 'sp3_art';
 let state = null;   // o que está salvo e na tela
 let draft = null;   // cópia editada no painel; só vira state ao salvar
 
@@ -566,7 +568,7 @@ function normalizeUrl(u) {
   u = String(u || '').trim();
   if (!u) return '#';
   const scheme = (u.match(/^([a-z][a-z0-9+.-]*):/i) || [])[1];
-  if (!scheme) return 'https://' + u;
+  if (!scheme || /^[a-z0-9.-]+:\d+(\/|$)/i.test(u)) return (/^localhost\b/i.test(u) ? 'http://' : 'https://') + u;   // "localhost:3000" é host:porta
   return ['http','https','mailto','ftp','file'].includes(scheme.toLowerCase()) ? u : '#';
 }
 
@@ -625,7 +627,10 @@ function migrate(old) {
 /* garante ids únicos e seguros, campos válidos e valores conhecidos */
 function normalizeState(s) {
   const d = defaultState();
-  s = Object.assign({}, d, s && typeof s === 'object' ? s : {});
+  // copia só os campos conhecidos (ignora lixo e chaves como __proto__ vindas de um JSON importado)
+  const src = s && typeof s === 'object' ? s : {};
+  s = {};
+  for (const k of Object.keys(d)) s[k] = Object.prototype.hasOwnProperty.call(src, k) ? src[k] : d[k];
   const seen = new Set();
   const safeId = id => {
     id = String(id || '');
@@ -647,17 +652,14 @@ function normalizeState(s) {
     })),
   }));
   if (!THEMES[s.theme]) s.theme = d.theme;
-  delete s.bgColor;
   if (!FONTS.some(f => f.name === s.font)) s.font = d.font;
   s.textSize = clamp(s.textSize, 0.7, 1.2, d.textSize);
   s.lineGap  = clamp(s.lineGap, 0.05, 0.6, d.lineGap);
   s.barSize  = clamp(s.barSize, 0.8, 1.8, d.barSize);
-  delete s.art;
   s.artImg   = typeof s.artImg === 'string' && s.artImg.length < 4e6 && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(s.artImg) ? s.artImg : '';
   s.artLevel = clamp(s.artLevel, 0.05, 1, d.artLevel);
   s.spin     = clamp(s.spin, 0, 2, d.spin);
   s.fetch    = s.fetch !== false;
-  delete s.verse; delete s.translation; delete s.yvKey;   // restos do antigo versículo do dia
   s.ident    = String(s.ident || d.ident).slice(0, 32);
   if (!ENGINES[s.engine]) s.engine = d.engine;
   s.v = 3;
@@ -667,14 +669,34 @@ function normalizeState(s) {
 function loadState() {
   try {
     const cur = localStorage.getItem(STORE);
-    if (cur) return normalizeState(JSON.parse(cur));
+    if (cur) {
+      const s = JSON.parse(cur);
+      // a imagem de fundo fica numa chave separada (versões anteriores a guardavam junto)
+      if (s && typeof s === 'object' && !s.artImg) s.artImg = localStorage.getItem(STORE_ART) || '';
+      return normalizeState(s);
+    }
     // a chave antiga fica intacta: se precisar voltar para a versão anterior, nada se perde
     const old = localStorage.getItem(STORE_OLD);
     if (old) return normalizeState(migrate(JSON.parse(old)));
   } catch (e) {}
   return normalizeState(defaultState());
 }
-function saveState() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+/* salva as configurações; a imagem (grande) vai numa chave própria e só é regravada quando muda,
+   assim recolher uma tag não regrava megabytes. Devolve false se o navegador recusar (sem espaço). */
+let savedArt = null;
+function saveState() {
+  let ok = true;
+  if (state.artImg !== savedArt) {
+    try {
+      if (state.artImg) localStorage.setItem(STORE_ART, state.artImg); else localStorage.removeItem(STORE_ART);
+      savedArt = state.artImg;
+    } catch (e) { ok = false; console.warn('[startpage] imagem de fundo não coube no navegador', e); }
+  }
+  // as configurações são salvas mesmo se a imagem não coube
+  try { localStorage.setItem(STORE, JSON.stringify({ ...state, artImg: '' })); }
+  catch (e) { ok = false; console.warn('[startpage] não foi possível salvar', e); }
+  return ok;
+}
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ═══════════════════════════════════
@@ -682,7 +704,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 ═══════════════════════════════════ */
 let TAGPAL = tagPalette(THEMES[DEFAULT_THEME]);
 let artSrc = null;   // imagem de fundo atualmente aplicada
-function applyVisuals(s) {
+function applyVisuals(s, persist = s === state) {
   const t = themeOf(s), r = document.documentElement.style;
   TAGPAL = tagPalette(t);
   r.setProperty('--bg', t.bg); r.setProperty('--bg2', t.bg2); r.setProperty('--surface', t.surface);
@@ -701,7 +723,7 @@ function applyVisuals(s) {
   document.body.classList.toggle('art', !!s.artImg);
   document.getElementById('fetch').classList.toggle('off', !s.fetch);
   // guarda as variáveis já calculadas para o script do <head> aplicar no próximo carregamento
-  try { localStorage.setItem(STORE_CSS, r.cssText); } catch (e) {}
+  if (persist) try { localStorage.setItem(STORE_CSS, r.cssText); } catch (e) {}   // prévia do painel não grava
 }
 const tagColorIdx = (g, ti, gi) => g.color ?? (ti * 3 + gi) % 8;
 
@@ -800,7 +822,7 @@ function renderFetch() {
   const all = s.tiles.flatMap(t => [...t.links, ...t.tags.flatMap(g => g.links)]);
   const start = new Date(now.getFullYear(), 0, 1), end = new Date(now.getFullYear() + 1, 0, 1);
   const yp = Math.floor((now - start) / (end - start) * 100);
-  const bar = '█'.repeat(Math.round(yp / 10)) + '░'.repeat(10 - Math.round(yp / 10));
+  const full = Math.floor(yp / 10), bar = '█'.repeat(full) + '░'.repeat(10 - full);
   const row = (k, v) => `<div class="fk"><em>${k}</em> <span>${esc(v)}</span></div>`;
   document.getElementById('finfo').innerHTML =
     `<div class="fhead"><b>${esc(user)}</b>${host ? '@' + esc(host) : ''} <i>────────</i> ${hi}</div>
@@ -903,7 +925,8 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function spinLoop(t) {
   requestAnimationFrame(spinLoop);              // o navegador pausa sozinho com a aba em segundo plano
   const s = draft || state;
-  if (!s.fetch || reduceMotion || s.spin <= 0) { lastT = t; return; }
+  // parado, sem movimento ou escondido (tela média, fetch desligado, painel aberto): não gasta processamento
+  if (!s.fetch || reduceMotion || s.spin <= 0 || ov.classList.contains('open') || !shapeEl.offsetParent) { lastT = t; return; }
   acc += Math.min(t - (lastT || t), 100);
   lastT = t;
   if (acc < 50) return;                         // ~20 quadros por segundo bastam
@@ -952,14 +975,13 @@ function runSearch() {
     .map((L, i) => ({ L, i, s: L.key.startsWith(needle) ? 0 : L.key.includes(needle) ? 1 : -1 }))
     .filter(x => x.s >= 0).sort((a, b) => a.s - b.s || a.i - b.i).slice(0, 8)
     .map(x => ({ ...x.L, kind: 'link' }));
-  // a última opção é sempre a web: abrir o endereço digitado ou buscar no Google
-  const web = looksLikeUrl(raw)
-    ? { kind: 'web', label: 'abrir ' + raw, url: normalizeUrl(raw), hint: 'endereço' }
-    : { kind: 'web', label: `buscar "${raw}"`, url: ENGINES[state.engine].url + encodeURIComponent(raw), hint: ENGINES[state.engine].label.toLowerCase() };
-  results = [...links, web];
+  // no fim, a web: abrir o endereço digitado (se parecer um) e buscar no buscador escolhido
+  const search = { kind: 'web', label: `buscar "${raw}"`, url: ENGINES[state.engine].url + encodeURIComponent(raw), hint: ENGINES[state.engine].label.toLowerCase() };
+  const open = looksLikeUrl(raw) && normalizeUrl(raw) !== '#' ? [{ kind: 'web', label: 'abrir ' + raw, url: normalizeUrl(raw), hint: 'endereço' }] : [];
+  results = [...links, ...open, search];   // parece endereço ("node.js"): dá para abrir ou buscar
   sel = 0;
   sres.innerHTML = results.map((r, i) => r.kind === 'web'
-    ? `<li class="sr web" data-i="${i}" role="option"><span class="l">${esc(r.label)}</span><span class="tl">${r.hint}</span></li>`
+    ? `<li class="sr web" data-i="${i}" role="option"><span class="l">${esc(r.label)}</span><span class="tl">${esc(r.hint)}</span></li>`
     : `<li class="sr" data-i="${i}" role="option"><span class="l">${hl(r.label, needle)}</span>
          ${r.tag ? `<span class="tg" style="--tc:${r.col};--tt:${onColor(r.col)}">${esc(r.tag)}</span>` : ''}
          <span class="tl">${esc(r.tile)}</span></li>`).join('');
@@ -1013,6 +1035,7 @@ const ov = document.getElementById('ov'), ed = document.getElementById('ed');
 
 function openSettings() {
   draft = clone(state);
+  previewTheme = state.theme;
   edT = active;
   renderEditor();
   renderAppearance();
@@ -1022,15 +1045,17 @@ function openSettings() {
   ov.classList.add('open');
 }
 function closeSettings() {
-  if (draft) { draft = null; applyVisuals(state); renderFetch(); }   // desfaz prévias não salvas
+  if (draft) { draft = null; applyVisuals(state); renderAll(); }   // desfaz prévias não salvas (inclusive cores das tags)
   bmGroups = []; renderBookmarks();
   ov.classList.remove('open');
 }
 function saveSettings() {
-  draft.tiles.forEach(t => [...t.links, ...t.tags.flatMap(g => g.links)].forEach(l => { l.url = l.url.trim(); }));
+  // apara os campos e descarta links deixados totalmente em branco
+  const tidy = list => list.filter(l => { l.url = l.url.trim(); l.label = l.label.trim(); return l.url || l.label; });
+  draft.tiles.forEach(t => { t.links = tidy(t.links); t.tags.forEach(g => { g.links = tidy(g.links); }); });
   state = normalizeState(draft);
   draft = null;
-  saveState();
+  if (!saveState()) alertSave();
   applyVisuals(state);
   if (active >= state.tiles.length) active = 0;
   renderAll();
@@ -1121,6 +1146,13 @@ function renderEditor() {
 }
 
 let msgTimer;
+/* aviso fora do painel quando o navegador não deixou salvar (normalmente: imagem de fundo grande demais) */
+function alertSave() {
+  const el = document.getElementById('bar-date');
+  el.textContent = '✕ não salvou — espaço do navegador cheio (tente outra imagem de fundo)';
+  el.style.color = 'var(--c0)';
+  setTimeout(() => { el.style.color = ''; lastMinute = -1; }, 8000);
+}
 function showPanelMsg(text, err = false) {
   const el = document.getElementById('pmsg');
   el.textContent = text;
@@ -1266,7 +1298,12 @@ document.addEventListener('mousedown', e => {
 
 /* ── aparência (prévia ao vivo; só fica se salvar) ── */
 const SLIDER_FMT = { artLevel: v => Math.round(v * 100) + '%', barSize: v => v === 1.25 ? 'padrão' : Math.round(v / 1.25 * 100) + '%', textSize: v => v.toFixed(2) + 'rem', lineGap: v => v.toFixed(2) + 'rem', spin: v => v === 0 ? 'parado' : v.toFixed(1) + 'x' };
-function previewAppearance() { applyVisuals(draft); renderFetch(); }
+let previewTheme = null;
+function previewAppearance() {
+  applyVisuals(draft);
+  if (draft.theme !== previewTheme) { previewTheme = draft.theme; renderTiles(); }   // cores das tags mudam com o tema
+  renderFetch();
+}
 
 function renderAppearance() {
   document.getElementById('themes').innerHTML = Object.keys(THEMES).map(k => {
@@ -1346,7 +1383,7 @@ document.getElementById('import').onchange = function () {
       const parsed = JSON.parse(e.target.result);
       if (!parsed || (!Array.isArray(parsed.tiles) && !Array.isArray(parsed.categories))) throw new Error();
       state = normalizeState(migrate(parsed));
-      saveState();
+      if (!saveState()) alertSave();
       // o rascunho também passa a ser o importado, senão um "salvar" depois desfaria o import
       draft = clone(state);
       applyVisuals(state);
@@ -1467,7 +1504,18 @@ function renderAll() {
   renderTiles();
   renderFetch();
 }
+/* outra aba salvou: recarrega daqui também (senão recolher uma tag aqui apagaria as mudanças de lá) */
+window.addEventListener('storage', e => {
+  if (e.key !== STORE && e.key !== STORE_ART) return;
+  state = loadState();
+  try { savedArt = localStorage.getItem(STORE_ART) || ''; } catch (e) {}
+  if (draft) return;                    // painel aberto: aplica ao fechar
+  applyVisuals(state);
+  if (active >= state.tiles.length) active = 0;
+  renderAll();
+});
 state = loadState();
+try { savedArt = localStorage.getItem(STORE_ART) || ''; } catch (e) {}   // o que já está gravado na chave da imagem
 try { localStorage.removeItem('sp3_verse'); localStorage.removeItem('sp3_yv'); } catch (e) {}   // caches do antigo versículo
 applyVisuals(state);
 renderAll();
