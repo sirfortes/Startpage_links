@@ -117,7 +117,10 @@ body.art { --tile-bg: color-mix(in srgb, var(--bg) 84%, transparent); }
 /* ═══════════════════════════════════
    FETCH
 ═══════════════════════════════════ */
-#fetch { flex: none; height: 250px; }
+#fetch { flex: none; height: 250px; order: 2; }
+#tiles { order: 1; }
+/* fetch em cima: fica logo abaixo da barra de hora (a barra vem antes no HTML) */
+body.ftop #fetch { order: 0; }
 #fetch.off { display: none; }
 .fbody { height: 100%; display: flex; align-items: center; gap: 44px; padding: 8px 30px; overflow: hidden; }
 #shape { flex: none; font-size: 13px; line-height: 1.05; white-space: pre; color: var(--accent); user-select: none; }
@@ -456,7 +459,9 @@ select.in { cursor: pointer; }
         </div>
 
         <div class="lbl">fetch</div>
-        <label class="check"><input type="checkbox" id="fetch-on"> mostrar o fetch embaixo</label>
+        <label class="check"><input type="checkbox" id="fetch-on"> mostrar o fetch</label>
+        <div class="lbl">posição do fetch</div>
+        <div class="row" id="fetchpos"></div>
         <div class="lbl">velocidade do octaedro (0 = parado)</div>
         <div class="slider">
           <input type="range" data-k="spin" min="0" max="2" step="0.1">
@@ -510,6 +515,7 @@ const THEMES = {
                 pal:['#e57474','#fcb163','#e5c76b','#8ccf7e','#6cbfbf','#67b0e8','#c47fd5','#ef9fbf'] },
 };
 const DEFAULT_THEME = 'kanagawa';
+const FETCH_POS = { top: 'em cima', bottom: 'embaixo' };
 const ENGINES = {
   google:     { label: 'Google',     url: 'https://www.google.com/search?q=' },
   duckduckgo: { label: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
@@ -578,7 +584,7 @@ const tag  = (name, links) => ({ id: uid(), name, color: null, collapsed: false,
 function defaultState() {
   return {
     v: 3, theme: DEFAULT_THEME, font: 'JetBrains Mono',
-    textSize: 0.9, lineGap: 0.22, fetch: true, spin: 1, ident: 'user@zen', engine: 'google', barSize: 1.25, artImg: '', artLevel: 0.55,
+    textSize: 0.9, lineGap: 0.22, fetch: true, fetchPos: 'bottom', spin: 1, ident: 'user@zen', engine: 'google', barSize: 1.25, artImg: '', artLevel: 0.55,
     tiles: [
       { id: uid(), name: 'pessoal', links: [link('youtube','https://www.youtube.com'), link('gmail','https://mail.google.com'), link('whatsapp','https://web.whatsapp.com')],
         tags: [
@@ -662,6 +668,7 @@ function normalizeState(s) {
   s.fetch    = s.fetch !== false;
   s.ident    = String(s.ident || d.ident).slice(0, 32);
   if (!ENGINES[s.engine]) s.engine = d.engine;
+  if (!FETCH_POS[s.fetchPos]) s.fetchPos = d.fetchPos;
   s.v = 3;
   return s;
 }
@@ -722,6 +729,7 @@ function applyVisuals(s, persist = s === state) {
   if (artSrc !== s.artImg) { artSrc = s.artImg; artEl.style.backgroundImage = artSrc ? `url("${artSrc}")` : ''; }
   document.body.classList.toggle('art', !!s.artImg);
   document.getElementById('fetch').classList.toggle('off', !s.fetch);
+  document.body.classList.toggle('ftop', s.fetchPos === 'top');
   // guarda as variáveis já calculadas para o script do <head> aplicar no próximo carregamento
   if (persist) try { localStorage.setItem(STORE_CSS, r.cssText); } catch (e) {}   // prévia do painel não grava
 }
@@ -821,13 +829,16 @@ function renderFetch() {
   const [user, host] = s.ident.includes('@') ? s.ident.split(/@(.*)/s) : [s.ident, ''];
   const all = s.tiles.flatMap(t => [...t.links, ...t.tags.flatMap(g => g.links)]);
   const start = new Date(now.getFullYear(), 0, 1), end = new Date(now.getFullYear() + 1, 0, 1);
+  // dia do ano (1 de janeiro = 1); conta em UTC para o horário de verão não atrapalhar
+  const doy = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 1)) / 864e5) + 1;
+  const days = Math.round((Date.UTC(now.getFullYear() + 1, 0, 1) - Date.UTC(now.getFullYear(), 0, 1)) / 864e5);
   const yp = Math.floor((now - start) / (end - start) * 100);
   const full = Math.floor(yp / 10), bar = '█'.repeat(full) + '░'.repeat(10 - full);
   const row = (k, v) => `<div class="fk"><em>${k}</em> <span>${esc(v)}</span></div>`;
   document.getElementById('finfo').innerHTML =
     `<div class="fhead"><b>${esc(user)}</b>${host ? '@' + esc(host) : ''} <i>────────</i> ${hi}</div>
      <div class="fgrid">
-       ${row('├ data', `${DAYS[now.getDay()]}, ${pad(now.getDate())} ${MONTH[now.getMonth()]} ${now.getFullYear()}`)}
+       ${row('├ dia', `${doy} de ${days}`)}
        ${row('├ tema', themeOf(s).label)}
        ${row('└ tiles', s.tiles.length)}
        ${row('├ links', all.length)}
@@ -1318,13 +1329,16 @@ function renderAppearance() {
   document.getElementById('fetch-on').checked = draft.fetch;
   document.getElementById('art-info').textContent = draft.artImg ? `imagem carregada (${Math.round(draft.artImg.length * 0.75 / 1024)} KB)` : 'nenhuma imagem';
   document.getElementById('ident').value = draft.ident;
+  document.getElementById('fetchpos').innerHTML = Object.keys(FETCH_POS).map(k =>
+    `<button class="chip${draft.fetchPos === k ? ' on' : ''}" data-fpos="${k}">${FETCH_POS[k]}</button>`).join('');
   document.getElementById('engines').innerHTML = Object.keys(ENGINES).map(k =>
     `<button class="chip${draft.engine === k ? ' on' : ''}" data-engine="${k}">${ENGINES[k].label}</button>`).join('');
 }
 document.getElementById('pane-ap').addEventListener('click', e => {
-  const th = e.target.closest('[data-theme]'), fo = e.target.closest('[data-font]'), rs = e.target.closest('[data-reset]'), en = e.target.closest('[data-engine]');
+  const th = e.target.closest('[data-theme]'), fo = e.target.closest('[data-font]'), rs = e.target.closest('[data-reset]'), en = e.target.closest('[data-engine]'), fp = e.target.closest('[data-fpos]');
   if (th) draft.theme = th.dataset.theme;
   else if (en) draft.engine = en.dataset.engine;
+  else if (fp) draft.fetchPos = fp.dataset.fpos;
   else if (fo) draft.font = fo.dataset.font;
   else if (rs) draft[rs.dataset.reset] = defaultState()[rs.dataset.reset];
   else return;
