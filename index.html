@@ -20,21 +20,22 @@
    BASE
 ═══════════════════════════════════ */
 :root {
-  --bg: #1f1f28; --bg2: #16161d; --surface: #2a2a37; --border: #363646;
-  --text: #dcd7ba; --sub: #c8c093; --dim: #727169; --accent: #7e9cd8; --on-accent: #141420;
-  --c0: #e46876; --c1: #ffa066; --c2: #e6c384; --c3: #98bb6c;
-  --c4: #7aa89f; --c5: #7fb4ca; --c6: #957fb8; --c7: #d27e99;
+  --bg: #181616; --bg2: #0f0e0e; --surface: #282727; --border: #3a3836;
+  --text: #d6d8d2; --sub: #b8b6aa; --dim: #7a8380; --accent: #8fb0c2; --on-accent: #141420;
+  --c0: #d6767a; --c1: #d29a6c; --c2: #dcc38a; --c3: #94b37c;
+  --c4: #8fb5a8; --c5: #8fb0c2; --c6: #ae9cc6; --c7: #d495ab;
   --mono: 'JetBrains Mono', ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace;
   --fs: 0.9rem;     /* tamanho do texto dos links */
-  --lh: 0.22rem;    /* espaçamento vertical dos links */
+  --lh: 0.14rem;    /* espaçamento vertical dos links */
   --bs: 1.25;       /* tamanho da barra superior */
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body {
   background: var(--bg2); color: var(--text); font-family: var(--mono); font-size: 14px;
-  display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px;
-  height: 100vh; overflow: hidden;
+  display: flex; flex-direction: column; gap: 10px; padding: 10px 16px 16px;
+  height: 100vh; overflow: auto;
+  width: 100%; max-width: var(--maxw, 1320px); margin: 0 auto;   /* bloco centralizado, não se espalha */
 }
 button, input, select { font: inherit; color: inherit; }
 ::selection { background: var(--accent); color: var(--on-accent); }
@@ -59,10 +60,12 @@ button, input, select { font: inherit; color: inherit; }
 /* ═══════════════════════════════════
    TILES (estilo gerenciador de janelas)
 ═══════════════════════════════════ */
-#tiles { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.trow { flex: 1; min-height: 0; display: flex; gap: 10px; }
+/* as tiles ficam lado a lado como colunas; se não couberem, quebram para a linha de baixo */
+/* todas as tiles de uma linha ficam com a mesma altura (alinhadas em cima e embaixo) */
+#tiles { flex: none; display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+#tiles > .tile { flex: 1 1 220px; }
 .tile {
-  flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column;
+  min-width: 0; position: relative; display: flex; flex-direction: column;
   border: 1px solid var(--border); border-radius: 8px; background: var(--tile-bg, var(--bg)); transition: border-color .15s;
 }
 .tile.on { border-color: var(--accent); }
@@ -83,16 +86,19 @@ body.art { --tile-bg: color-mix(in srgb, var(--bg) 84%, transparent); }
   color: var(--sub); background: linear-gradient(to bottom, var(--bg2) 50%, var(--bg) 50%);
 }
 .tile.on .ttl { color: var(--accent); }
-.tbody { flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 16px; }
-.tprompt { color: var(--sub); margin-bottom: 10px; font-size: 13px; }
+.tbody { padding: 16px 18px 12px; }
+.tprompt { color: var(--sub); margin-bottom: 6px; font-size: 13px; }
 .tprompt b { color: var(--c3); font-weight: 400; }
 .tempty { color: var(--dim); font-size: 13px; }
-.notiles { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--dim); border: 1px dashed var(--border); border-radius: 8px; }
+.notiles { flex: 1; min-height: 160px; display: flex; align-items: center; justify-content: center; color: var(--dim); border: 1px dashed var(--border); border-radius: 8px; }
 
 /* links */
-.loose { margin-bottom: 4px; }
-.groups { columns: 230px; column-gap: 32px; }
-.grp { break-inside: avoid; padding-bottom: 8px; }
+.loose { margin-bottom: 2px; }
+/* tags em colunas dentro da tile: tile larga → 2 ou 3 colunas; tile estreita → 1.
+   As tags entram da esquerda para a direita, cada uma na coluna mais curta (ver flowGroups). */
+.groups { display: flex; gap: 28px; align-items: flex-start; }
+.gcol { flex: 1 1 0; min-width: 0; }
+.grp { padding-bottom: 6px; }
 .lnk {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   max-width: 300px; padding: var(--lh) 8px var(--lh) 14px; border-radius: 4px;
@@ -103,7 +109,7 @@ body.art { --tile-bg: color-mix(in srgb, var(--bg) 84%, transparent); }
 
 /* tags em fita (powerline) */
 .rib {
-  display: inline-flex; align-items: center; gap: 8px; margin: 10px 0 5px; padding: 2px 22px 2px 14px;
+  display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 3px; padding: 2px 22px 2px 14px;
   border: 0; cursor: pointer; font-weight: 600; font-size: calc(var(--fs) * .92);
   background: var(--tc); color: var(--tt); transition: opacity .12s;
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 9px 50%);
@@ -117,13 +123,14 @@ body.art { --tile-bg: color-mix(in srgb, var(--bg) 84%, transparent); }
 /* ═══════════════════════════════════
    FETCH
 ═══════════════════════════════════ */
-#fetch { flex: none; height: 250px; order: 2; }
+#fetch { flex: none; order: 2; }
 #tiles { order: 1; }
 /* fetch em cima: fica logo abaixo da barra de hora (a barra vem antes no HTML) */
 body.ftop #fetch { order: 0; }
 #fetch.off { display: none; }
-.fbody { height: 100%; display: flex; align-items: center; gap: 44px; padding: 8px 30px; overflow: hidden; }
-#shape { flex: none; font-size: 13px; line-height: 1.05; white-space: pre; color: var(--accent); user-select: none; }
+/* octaedro à esquerda e calendário à direita, alinhados com as bordas do texto das tiles */
+.fbody { display: flex; align-items: center; justify-content: space-between; gap: 44px; padding: 16px 18px 12px; overflow: hidden; }
+#shape { flex: none; font-size: 9px; line-height: 1.05; white-space: pre; color: var(--accent); user-select: none; }
 #shape .l0 { opacity: .3; } #shape .l1 { opacity: .5; } #shape .l2 { opacity: .75; }
 .finfo { flex: none; min-width: 0; font-size: 13px; line-height: 1.85; }
 .fhead { color: var(--sub); white-space: nowrap; }
@@ -134,7 +141,7 @@ body.ftop #fetch { order: 0; }
 .fk em { font-style: normal; color: var(--sub); display: inline-block; width: 9ch; }
 .fk span { color: var(--text); }
 /* mini calendário do mês, estilo `cal` do terminal */
-.fcal { margin-left: auto; flex: none; font-size: 12px; line-height: 1.55; }
+.fcal { flex: none; font-size: 12px; line-height: 1.55; }
 .fcal .ch { text-align: center; color: var(--accent); margin-bottom: 4px; }
 .fcal .cg { display: grid; grid-template-columns: repeat(7, 3ch); text-align: center; }
 .fcal .wd { color: var(--dim); }
@@ -178,6 +185,26 @@ body.ftop #fetch { order: 0; }
 .sr.on .l { color: var(--accent); }
 .sr.web .l { color: var(--sub); }
 
+/* ═══════════════════════════════════
+   LAYOUTS
+   1 · janelas: cada tile numa caixa com o nome na borda
+   2 · cartão:  um cartão só com as colunas, fetch solto e tudo no centro da tela
+═══════════════════════════════════ */
+body.lay-win  { --maxw: 1320px; }
+body.lay-card { --maxw: 1100px; justify-content: safe center; padding-top: 52px; }
+body.lay-card #bar { position: fixed; top: 0; left: 0; right: 0; max-width: var(--maxw); margin: 0 auto; padding: 10px 20px; }
+body.lay-card #tiles {
+  gap: 18px 26px; padding: 20px 24px 14px; position: relative;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--tile-bg, var(--bg));
+}
+body.lay-card #tiles > .tile { border: 0; background: none; }
+body.lay-card #tiles > .tile > .ttl { display: none; }
+body.lay-card .tbody { padding: 0; }
+body.lay-card .tile.on .tprompt b { color: var(--accent); }
+body.lay-card #fetch { border: 0; background: none; }
+body.lay-card .fbody { padding-left: 25px; padding-right: 25px; }   /* mesma margem do texto dentro do cartão */
+body.lay-card #fetch .ttl { display: none; }
+
 /* tela média: o octaedro sai para as infos e o calendário caberem */
 @media (min-width: 761px) and (max-width: 1100px) { #shape { display: none; } }
 
@@ -185,13 +212,9 @@ body.ftop #fetch { order: 0; }
    TELA ESTREITA: tudo empilhado
 ═══════════════════════════════════ */
 @media (max-width: 760px) {
-  body { height: auto; min-height: 100vh; overflow: auto; }
-  #tiles { flex: none; }
-  .trow { flex-direction: column; flex: none; }
-  .tile { flex: none; }
-  .tbody { overflow: visible; }
-  #fetch { height: auto; }
-  .fbody { flex-wrap: wrap; gap: 20px; padding: 18px 20px; }
+  body { height: auto; min-height: 100vh; }
+  body.lay-card { padding-top: 52px; }
+  .fbody { flex-wrap: wrap; justify-content: flex-start; gap: 20px; padding: 18px 20px; }
   .finfo { width: 100%; }
   .fgrid { grid-auto-flow: row; grid-template-rows: none; }
   .fcal { margin-left: 0; }
@@ -214,21 +237,33 @@ body.ftop #fetch { order: 0; }
 .ptitle b { color: var(--c3); font-weight: 400; }
 .ptabs { display: flex; gap: 2px; flex: 1; }
 .ptabs button {
-  background: none; border: 0; border-radius: 4px; padding: 3px 10px;
-  color: var(--dim); cursor: pointer; font-size: 12px;
+  background: none; border: 0; border-radius: 4px; padding: 5px 12px;
+  color: var(--dim); cursor: pointer; font-size: 13px;
 }
 .ptabs button:hover { color: var(--text); }
 .ptabs button.on { background: var(--surface); color: var(--text); }
 .pclose { background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 13px; padding: 2px 8px; border-radius: 4px; }
 .pclose:hover { color: var(--c0); background: var(--surface); }
-.pscroll { flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 20px; }
+.pscroll { flex: 1; min-height: 0; overflow: auto; padding: 20px 26px 24px; }
+/* seções do painel: título com linha, e linhas "rótulo | controle" */
+.ps { margin-bottom: 26px; }
+.ps:last-child { margin-bottom: 0; }
+.ps h3 { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 10px; }
+.ps h3::before { content: '~'; color: var(--c3); font-weight: 400; }
+.ps h3::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.prow { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: 16px; padding: 9px 0; border-bottom: 1px dashed color-mix(in srgb, var(--border) 70%, transparent); }
+.prow:last-child { border-bottom: 0; }
+.pl { font-size: 13px; color: var(--text); }
+.pl small { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+.hint { font-size: 12px; color: var(--dim); }
+@media (max-width: 760px) { .prow { grid-template-columns: 1fr; gap: 6px; } }
 .pane { display: none; }
 .pane.on { display: block; }
 #pane-tiles.on { height: 100%; }
 .pfoot { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 22px; border-top: 1px solid var(--border); font-size: 12px; }
 #pmsg { flex: 1; color: var(--c3); }
 #pmsg.err { color: var(--c0); }
-.lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin: 18px 0 8px; }
+.lbl { font-size: 13px; font-weight: 600; color: var(--accent); margin: 24px 0 8px; }
 .lbl:first-child { margin-top: 0; }
 .btn {
   background: none; border: 1px solid var(--border); border-radius: 4px; padding: 4px 12px;
@@ -337,15 +372,16 @@ select.in { cursor: pointer; }
 .theme .pv i { width: 7px; height: 7px; border-radius: 50%; }
 .theme span { font-size: 11px; color: var(--sub); }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.chip { border: 1px solid var(--border); border-radius: 4px; padding: 4px 11px; cursor: pointer; background: var(--bg2); color: var(--sub); font-size: 12px; }
+.chip { border: 1px solid var(--border); border-radius: 4px; padding: 5px 12px; cursor: pointer; background: var(--bg2); color: var(--sub); font-size: 13px; }
 .chip:hover { color: var(--text); }
 .chip.on { border-color: var(--accent); color: var(--accent); }
 .slider { display: flex; align-items: center; gap: 12px; }
 .slider input[type=range] { flex: 1; accent-color: var(--accent); }
-.slider output { width: 7ch; text-align: right; font-size: 12px; color: var(--sub); }
+.slider { max-width: 460px; }
+.slider output { width: 7ch; text-align: right; font-size: 13px; color: var(--sub); }
 .check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--sub); }
 .check input { accent-color: var(--accent); }
-.desc { font-size: 12px; color: var(--sub); line-height: 1.6; margin-bottom: 10px; }
+.desc { font-size: 13px; color: var(--sub); line-height: 1.65; margin-bottom: 12px; max-width: 70ch; }
 .desc code { color: var(--text); background: var(--surface); padding: 0 5px; border-radius: 3px; }
 #sync-msg { font-size: 12px; margin-top: 10px; min-height: 1.2em; }
 #sync-msg.ok, #bm-msg.ok { color: var(--c3); } #sync-msg.err, #bm-msg.err { color: var(--c0); }
@@ -420,55 +456,52 @@ select.in { cursor: pointer; }
       <div class="pane on" id="pane-tiles"><div class="tedit" id="ed"></div></div>
 
       <div class="pane" id="pane-ap">
-        <div class="lbl">tema</div>
-        <div class="themes" id="themes"></div>
+        <section class="ps">
+          <h3>tema</h3>
+          <div class="themes" id="themes"></div>
+        </section>
 
-        <div class="lbl">buscador</div>
-        <div class="row" id="engines"></div>
+        <section class="ps">
+          <h3>layout</h3>
+          <div class="prow"><span class="pl">estilo</span><div class="row" id="layouts"></div></div>
+          <div class="prow"><span class="pl">barra superior<small>tamanho da hora e da data</small></span>
+            <div class="slider"><input type="range" data-k="barSize" min="0.8" max="1.8" step="0.05"><output></output><button class="btn mini" data-reset="barSize" title="voltar ao padrão">↺</button></div></div>
+        </section>
 
-        <div class="lbl">fonte</div>
-        <div class="row" id="fonts"></div>
+        <section class="ps">
+          <h3>texto</h3>
+          <div class="prow"><span class="pl">fonte</span><div class="row" id="fonts"></div></div>
+          <div class="prow"><span class="pl">tamanho</span>
+            <div class="slider"><input type="range" data-k="textSize" min="0.7" max="1.2" step="0.02"><output></output><button class="btn mini" data-reset="textSize" title="voltar ao padrão">↺</button></div></div>
+          <div class="prow"><span class="pl">espaço entre links</span>
+            <div class="slider"><input type="range" data-k="lineGap" min="0.05" max="0.6" step="0.01"><output></output><button class="btn mini" data-reset="lineGap" title="voltar ao padrão">↺</button></div></div>
+        </section>
 
-        <div class="lbl">tamanho da barra superior</div>
-        <div class="slider">
-          <input type="range" data-k="barSize" min="0.8" max="1.8" step="0.05">
-          <output></output><button class="btn mini" data-reset="barSize" title="voltar ao padrão">↺</button>
-        </div>
+        <section class="ps">
+          <h3>imagem de fundo</h3>
+          <div class="prow"><span class="pl">imagem</span>
+            <div class="row">
+              <label class="btn">escolher imagem<input type="file" id="art-file" accept="image/*" hidden></label>
+              <button class="btn ghost" id="art-clear">remover</button>
+              <span class="hint" id="art-info"></span>
+            </div></div>
+          <div class="prow"><span class="pl">opacidade</span>
+            <div class="slider"><input type="range" data-k="artLevel" min="0.05" max="1" step="0.05"><output></output><button class="btn mini" data-reset="artLevel" title="voltar ao padrão">↺</button></div></div>
+        </section>
 
-        <div class="lbl">tamanho do texto</div>
-        <div class="slider">
-          <input type="range" data-k="textSize" min="0.7" max="1.2" step="0.02">
-          <output></output><button class="btn mini" data-reset="textSize">↺</button>
-        </div>
-        <div class="lbl">espaçamento entre links</div>
-        <div class="slider">
-          <input type="range" data-k="lineGap" min="0.05" max="0.6" step="0.01">
-          <output></output><button class="btn mini" data-reset="lineGap">↺</button>
-        </div>
+        <section class="ps">
+          <h3>fetch</h3>
+          <div class="prow"><span class="pl">mostrar</span><label class="check"><input type="checkbox" id="fetch-on"> exibir o fetch</label></div>
+          <div class="prow"><span class="pl">posição</span><div class="row" id="fetchpos"></div></div>
+          <div class="prow"><span class="pl">octaedro<small>velocidade · 0 = parado</small></span>
+            <div class="slider"><input type="range" data-k="spin" min="0" max="2" step="0.1"><output></output><button class="btn mini" data-reset="spin" title="voltar ao padrão">↺</button></div></div>
+          <div class="prow"><span class="pl">identidade</span><input class="in box" id="ident" maxlength="32" placeholder="user@zen" style="width:240px"></div>
+        </section>
 
-        <div class="lbl">imagem de fundo</div>
-        <div class="row">
-          <label class="btn">escolher imagem<input type="file" id="art-file" accept="image/*" hidden></label>
-          <button class="btn ghost" id="art-clear">remover</button>
-          <span class="desc" id="art-info" style="margin:0"></span>
-        </div>
-        <div class="lbl">opacidade da imagem</div>
-        <div class="slider">
-          <input type="range" data-k="artLevel" min="0.05" max="1" step="0.05">
-          <output></output><button class="btn mini" data-reset="artLevel">↺</button>
-        </div>
-
-        <div class="lbl">fetch</div>
-        <label class="check"><input type="checkbox" id="fetch-on"> mostrar o fetch</label>
-        <div class="lbl">posição do fetch</div>
-        <div class="row" id="fetchpos"></div>
-        <div class="lbl">velocidade do octaedro (0 = parado)</div>
-        <div class="slider">
-          <input type="range" data-k="spin" min="0" max="2" step="0.1">
-          <output></output><button class="btn mini" data-reset="spin">↺</button>
-        </div>
-        <div class="lbl">identidade no fetch</div>
-        <input class="in box" id="ident" maxlength="32" placeholder="user@zen" style="width:220px">
+        <section class="ps">
+          <h3>busca</h3>
+          <div class="prow"><span class="pl">buscador</span><div class="row" id="engines"></div></div>
+        </section>
       </div>
 
       <div class="pane" id="pane-sync">
@@ -501,20 +534,27 @@ select.in { cursor: pointer; }
    TEMAS — cada um com paleta de 8 cores (vermelho → rosa)
 ═══════════════════════════════════ */
 const THEMES = {
-  kanagawa:   { label: 'kanagawa', bg:'#1f1f28', bg2:'#16161d', surface:'#2a2a37', border:'#363646', text:'#dcd7ba', sub:'#c8c093', dim:'#727169', accent:'#7e9cd8',
-                pal:['#e46876','#ffa066','#e6c384','#98bb6c','#7aa89f','#7fb4ca','#957fb8','#d27e99'] },
-  kanadragon: { label: 'kanagawa dragon', bg:'#181616', bg2:'#12120f', surface:'#282727', border:'#393836', text:'#c5c9c5', sub:'#a6a69c', dim:'#737c73', accent:'#8ba4b0',
-                pal:['#c4746e','#b6927b','#c4b28a','#8a9a7b','#8ea4a2','#8ba4b0','#a292a3','#b98d9b'] },
-  tokyonight: { label: 'tokyo night', bg:'#1a1b26', bg2:'#16161e', surface:'#24283b', border:'#3b4261', text:'#c0caf5', sub:'#a9b1d6', dim:'#565f89', accent:'#7aa2f7',
-                pal:['#f7768e','#ff9e64','#e0af68','#9ece6a','#73daca','#7aa2f7','#bb9af7','#f4a7d0'] },
+  kanadragon: { label: 'kanagawa dragon', bg:'#181616', bg2:'#0f0e0e', surface:'#282727', border:'#3a3836', text:'#d6d8d2', sub:'#b8b6aa', dim:'#7a8380', accent:'#8fb0c2',
+                pal:['#d6767a','#d29a6c','#dcc38a','#94b37c','#8fb5a8','#8fb0c2','#ae9cc6','#d495ab'] },
   gruvmat:    { label: 'gruvbox material', bg:'#282828', bg2:'#1d2021', surface:'#32302f', border:'#45403d', text:'#d4be98', sub:'#bdae93', dim:'#7c6f64', accent:'#a9b665',
                 pal:['#ea6962','#e78a4e','#d8a657','#a9b665','#89b482','#7daea3','#d3869b','#e5a1b4'] },
   everforest: { label: 'everforest', bg:'#2d353b', bg2:'#232a2e', surface:'#343f44', border:'#475258', text:'#d3c6aa', sub:'#9da9a0', dim:'#7a8478', accent:'#a7c080',
                 pal:['#e67e80','#e69875','#dbbc7f','#a7c080','#83c092','#7fbbb3','#d699b6','#e5a7c4'] },
   everblush:  { label: 'everblush', bg:'#141b1e', bg2:'#0f1416', surface:'#232a2d', border:'#2d3437', text:'#dadada', sub:'#b3b9b8', dim:'#5c6466', accent:'#67b0e8',
                 pal:['#e57474','#fcb163','#e5c76b','#8ccf7e','#6cbfbf','#67b0e8','#c47fd5','#ef9fbf'] },
+  gruvsoft:   { label: 'gruvbox soft', bg:'#3a3735', bg2:'#2e2c2b', surface:'#46423f', border:'#5a534f', text:'#fbf1c7', sub:'#d5c4a1', dim:'#a89984', accent:'#fabd2f',
+                pal:['#fb4934','#fe8019','#fabd2f','#b8bb26','#8ec07c','#83a598','#d3869b','#e396a4'] },
+  onedark:    { label: 'one dark', bg:'#343a46', bg2:'#2a2f38', surface:'#3f4653', border:'#4f5767', text:'#eef1f5', sub:'#c8ccd4', dim:'#8f97a7', accent:'#61afef',
+                pal:['#e06c75','#d19a66','#e5c07b','#98c379','#56b6c2','#61afef','#c678dd','#e69ad0'] },
+  nord:       { label: 'nord', bg:'#2e3440', bg2:'#242933', surface:'#3b4252', border:'#434c5e', text:'#eceff4', sub:'#d8dee9', dim:'#6f7b94', accent:'#88c0d0',
+                pal:['#bf616a','#d08770','#ebcb8b','#a3be8c','#8fbcbb','#81a1c1','#b48ead','#d4a0c4'] },
+  melange:    { label: 'melange', bg:'#292522', bg2:'#1f1c1a', surface:'#352f2a', border:'#433b35', text:'#ece1d7', sub:'#c1a78e', dim:'#867462', accent:'#e49b5d',
+                pal:['#d47766','#e49b5d','#ebc06d','#85b695','#89b3b6','#a3a9ce','#cf9bc2','#d9a3a3'] },
+  ayumirage:  { label: 'ayu mirage', bg:'#1f2430', bg2:'#191e2a', surface:'#272d38', border:'#343d4f', text:'#cccac2', sub:'#b8b4a8', dim:'#707a8c', accent:'#ffcc66',
+                pal:['#f28779','#ffa659','#ffcc66','#bae67e','#95e6cb','#73d0ff','#dfbfff','#f5a9c0'] },
 };
-const DEFAULT_THEME = 'kanagawa';
+const DEFAULT_THEME = 'kanadragon';
+const LAYOUTS = { win: '1 · janelas', card: '2 · cartão' };
 const FETCH_POS = { top: 'em cima', bottom: 'embaixo' };
 const ENGINES = {
   google:     { label: 'Google',     url: 'https://www.google.com/search?q=' },
@@ -584,7 +624,7 @@ const tag  = (name, links) => ({ id: uid(), name, color: null, collapsed: false,
 function defaultState() {
   return {
     v: 3, theme: DEFAULT_THEME, font: 'JetBrains Mono',
-    textSize: 0.9, lineGap: 0.22, fetch: true, fetchPos: 'bottom', spin: 1, ident: 'user@zen', engine: 'google', barSize: 1.25, artImg: '', artLevel: 0.55,
+    textSize: 0.9, lineGap: 0.14, layout: 'card', fetch: true, fetchPos: 'bottom', spin: 1, ident: 'user@zen', engine: 'google', barSize: 1.25, artImg: '', artLevel: 0.55,
     tiles: [
       { id: uid(), name: 'pessoal', links: [link('youtube','https://www.youtube.com'), link('gmail','https://mail.google.com'), link('whatsapp','https://web.whatsapp.com')],
         tags: [
@@ -669,6 +709,7 @@ function normalizeState(s) {
   s.ident    = String(s.ident || d.ident).slice(0, 32);
   if (!ENGINES[s.engine]) s.engine = d.engine;
   if (!FETCH_POS[s.fetchPos]) s.fetchPos = d.fetchPos;
+  if (!LAYOUTS[s.layout]) s.layout = d.layout;
   s.v = 3;
   return s;
 }
@@ -730,6 +771,8 @@ function applyVisuals(s, persist = s === state) {
   document.body.classList.toggle('art', !!s.artImg);
   document.getElementById('fetch').classList.toggle('off', !s.fetch);
   document.body.classList.toggle('ftop', s.fetchPos === 'top');
+  document.body.classList.toggle('lay-win', s.layout === 'win');
+  document.body.classList.toggle('lay-card', s.layout === 'card');
   // guarda as variáveis já calculadas para o script do <head> aplicar no próximo carregamento
   if (persist) try { localStorage.setItem(STORE_CSS, r.cssText); } catch (e) {}   // prévia do painel não grava
 }
@@ -740,14 +783,6 @@ const tagColorIdx = (g, ti, gi) => g.color ?? (ti * 3 + gi) % 8;
 ═══════════════════════════════════ */
 let SEARCH = [];     // todos os links: { label, key (sem acento), url, tile, tag, col }
 let active = 0;      // tile em foco
-
-/* distribui N tiles em linhas: 1-3 numa linha, 4 = 2x2, depois linhas de até 3 */
-function rowCounts(n) {
-  if (n <= 3) return [n];
-  const rows = n === 4 ? 2 : Math.ceil(n / 3);
-  const base = Math.floor(n / rows), extra = n % rows;
-  return Array.from({ length: rows }, (_, i) => base + (i < extra ? 1 : 0));
-}
 
 function linkHTML(l) {
   return `<a class="lnk" href="${esc(normalizeUrl(l.url))}" target="_self"><span class="l">${esc(l.label || l.url)}</span></a>`;
@@ -767,16 +802,13 @@ function renderTiles() {
     box.innerHTML = '<div class="notiles">nenhuma tile — crie uma em ⚙</div>';
     return;
   }
-  let ti = 0, html = '';
-  for (const count of rowCounts(tiles.length)) {
-    html += '<div class="trow">';
-    for (let c = 0; c < count; c++, ti++) {
-      const t = tiles[ti];
+  let html = '';
+  tiles.forEach((t, ti) => {
       const loose = t.links.map(linkHTML).join('');
       const groups = t.tags.map((g, gi) => {
         const col = TAGPAL[tagColorIdx(g, ti, gi)];
         const links = g.links.map(linkHTML).join('');
-        return `<div class="grp${g.collapsed ? ' closed' : ''}" data-t="${t.id}" data-g="${g.id}">
+        return `<div class="grp${g.collapsed ? ' closed' : ''}" data-t="${t.id}" data-g="${g.id}" data-i="${gi}" data-h="${g.links.length + 1.6}">
           <button class="rib" style="--tc:${col};--tt:${onColor(col)}" title="clique para recolher/expandir"><span class="ar">›</span>${esc(g.name || 'sem nome')}<span class="n">${g.links.length}</span></button>
           <div class="glinks">${links}</div></div>`;
       }).join('');
@@ -787,11 +819,30 @@ function renderTiles() {
           <div class="tprompt"><b>~/${esc(t.name || 'tile')}</b> › ls</div>
           ${empty}${loose ? `<div class="loose">${loose}</div>` : ''}${groups ? `<div class="groups">${groups}</div>` : ''}
         </div></div>`;
-    }
-    html += '</div>';
-  }
+  });
   box.innerHTML = html;
+  flowGroups();
 }
+
+/* distribui as tags de cada tile em colunas: quantas couberem (mín. 190px cada) e,
+   na ordem do editor, cada tag vai para a coluna que estiver mais curta no momento.
+   Ex.: Quick (6) → 1ª coluna, UFMS (9) → 2ª, GOV (3) → volta para a 1ª, que está menor. */
+const GCOL_W = 190, GCOL_GAP = 28;
+function flowGroups() {
+  document.querySelectorAll('#tiles .groups').forEach(box => {
+    const grps = [...box.querySelectorAll('.grp')].sort((a, b) => a.dataset.i - b.dataset.i);
+    const n = Math.max(1, Math.min(grps.length, Math.floor((box.clientWidth + GCOL_GAP) / (GCOL_W + GCOL_GAP))));
+    if (+box.dataset.cols === n) return;                   // mesma quantidade de colunas: não mexe
+    const cols = Array.from({ length: n }, () => { const c = document.createElement('div'); c.className = 'gcol'; return c; });
+    const h = new Array(n).fill(0);
+    grps.forEach(g => { const k = h.indexOf(Math.min(...h)); cols[k].appendChild(g); h[k] += +g.dataset.h; });
+    box.replaceChildren(...cols);
+    box.dataset.cols = n;
+  });
+}
+// redistribui quando a largura muda (janela redimensionada, troca de layout ou de tamanho do texto)
+let flowRaf = 0;
+new ResizeObserver(() => { cancelAnimationFrame(flowRaf); flowRaf = requestAnimationFrame(flowGroups); }).observe(document.getElementById('tiles'));
 
 function setActive(i) {
   active = Math.max(0, Math.min(i, state.tiles.length - 1));
@@ -878,7 +929,7 @@ function tick() {
 /* ═══════════════════════════════════
    OCTAEDRO EM ASCII (mesma técnica do donut.c)
 ═══════════════════════════════════ */
-const SW = 32, SH = 17, SHADES = '.,-~:;=!*#$@';
+const SW = 28, SH = 14, SHADES = '.,-~:;=!*#$@';
 const OCT = (() => {
   const pts = [], n = 28, k = 1 / Math.sqrt(3), R = 1.3;
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1])
@@ -1329,16 +1380,19 @@ function renderAppearance() {
   document.getElementById('fetch-on').checked = draft.fetch;
   document.getElementById('art-info').textContent = draft.artImg ? `imagem carregada (${Math.round(draft.artImg.length * 0.75 / 1024)} KB)` : 'nenhuma imagem';
   document.getElementById('ident').value = draft.ident;
+  document.getElementById('layouts').innerHTML = Object.keys(LAYOUTS).map(k =>
+    `<button class="chip${draft.layout === k ? ' on' : ''}" data-lay="${k}">${LAYOUTS[k]}</button>`).join('');
   document.getElementById('fetchpos').innerHTML = Object.keys(FETCH_POS).map(k =>
     `<button class="chip${draft.fetchPos === k ? ' on' : ''}" data-fpos="${k}">${FETCH_POS[k]}</button>`).join('');
   document.getElementById('engines').innerHTML = Object.keys(ENGINES).map(k =>
     `<button class="chip${draft.engine === k ? ' on' : ''}" data-engine="${k}">${ENGINES[k].label}</button>`).join('');
 }
 document.getElementById('pane-ap').addEventListener('click', e => {
-  const th = e.target.closest('[data-theme]'), fo = e.target.closest('[data-font]'), rs = e.target.closest('[data-reset]'), en = e.target.closest('[data-engine]'), fp = e.target.closest('[data-fpos]');
+  const th = e.target.closest('[data-theme]'), fo = e.target.closest('[data-font]'), rs = e.target.closest('[data-reset]'), en = e.target.closest('[data-engine]'), fp = e.target.closest('[data-fpos]'), ly = e.target.closest('[data-lay]');
   if (th) draft.theme = th.dataset.theme;
   else if (en) draft.engine = en.dataset.engine;
   else if (fp) draft.fetchPos = fp.dataset.fpos;
+  else if (ly) draft.layout = ly.dataset.lay;
   else if (fo) draft.font = fo.dataset.font;
   else if (rs) draft[rs.dataset.reset] = defaultState()[rs.dataset.reset];
   else return;
