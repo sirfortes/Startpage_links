@@ -10,12 +10,15 @@ Startpage pessoal para navegador, no estilo "rice" de terminal. Feita com HTML, 
 
 ### Funcionalidades
 
-**Tiles (estilo gerenciador de janelas)**
-- Os links ficam em caixas que se organizam sozinhas: de 1 a 3 numa linha, 4 viram 2×2 e acima disso formam linhas de até 3
+**Tiles e layout**
+- Os links ficam em **tiles** lado a lado, em colunas, num bloco centralizado. Se não couberem, passam para a linha de baixo, e no celular ficam empilhadas.
+- Dois estilos de layout:
+  - **1 · janelas:** cada tile numa caixa, com o nome na borda
+  - **2 · cartão** (padrão): as tiles num cartão só, com o fetch solto e tudo no centro da tela
 - Cada tile mostra `~/nome › ls` e tem links soltos e **tags**
+- Dentro da tile, as tags se dividem em colunas conforme a largura, e cada tag vai para a coluna mais curta
 - As tags são fitas no estilo powerline, com contador de links, e recolhem ou expandem com um clique
 - Cada tag pode usar uma de 24 cores (as 8 do tema, 8 mais claras e 8 mais escuras) ou a cor automática
-- Em telas estreitas (até 760px), as tiles ficam empilhadas
 
 **Busca**
 - Digitar qualquer tecla (ou `/`) abre uma caixa de busca no centro
@@ -25,12 +28,12 @@ Startpage pessoal para navegador, no estilo "rice" de terminal. Feita com HTML, 
 
 **Barra superior e fetch**
 - Hora com segundos no centro; data e botão ⚙ à direita
-- Painel "fetch" embaixo, com um octaedro em ASCII girando (técnica do donut.c), usuário@host, saudação, data, tema, contagem de tiles, links e tags, barra de progresso do ano e mini calendário do mês
+- Painel "fetch", embaixo ou em cima (logo abaixo da barra), com um octaedro em ASCII girando (técnica do donut.c), usuário@host, saudação, dia do ano (ex.: 338 de 365), tema, contagem de tiles, links e tags, barra de progresso do ano e mini calendário do mês
 
 **Aparência**
-- 6 temas: kanagawa (padrão), kanagawa dragon, tokyo night, gruvbox material, everforest e everblush
+- 9 temas escuros: kanagawa dragon (padrão), gruvbox material, gruvbox soft, everforest, everblush, nord, melange, ayu mirage e one dark
 - 5 fontes monoespaçadas do Google Fonts (JetBrains Mono, Fira Code, IBM Plex Mono, Geist Mono e Space Mono), carregadas só quando escolhidas
-- Ajustes: tamanho da barra superior, tamanho do texto, espaçamento entre links e velocidade do octaedro
+- Ajustes: estilo do layout, tamanho da barra superior, tamanho do texto, espaçamento entre links, posição do fetch e velocidade do octaedro
 - **Imagem de fundo:** envie uma imagem pelo painel e ajuste a opacidade. Ela é reduzida para no máximo 1920px e salva no navegador.
 - Todas as mudanças aparecem como prévia na hora, mas só ficam se você clicar em **salvar**. Esc ou fechar descarta.
 
@@ -83,12 +86,15 @@ Personal browser startpage with a terminal "rice" look. Built with vanilla HTML,
 
 ### Features
 
-**Tiles (window-manager style)**
-- Links live in boxes that arrange themselves: 1 to 3 in a row, 4 become a 2×2 grid, and more form rows of up to 3
+**Tiles and layout**
+- Links live in **tiles** placed side by side as columns in a centered block. They wrap to the next line when they don't fit, and stack on phones.
+- Two layout styles:
+  - **1 · janelas (windows):** each tile in its own box, with its name on the border
+  - **2 · cartão (card)** (default): all tiles in a single card, with the fetch panel floating above or below and everything centered on screen
 - Each tile shows `~/name › ls` and holds loose links and **tags**
+- Inside a tile, tags split into columns depending on its width, each tag going to the shortest column
 - Tags are powerline-style ribbons with a link counter, and collapse or expand with one click
 - Each tag can use one of 24 colors (the theme's 8, 8 lighter and 8 darker) or an automatic color
-- On narrow screens (up to 760px) tiles stack vertically
 
 **Search**
 - Typing any key (or `/`) opens a search box in the center
@@ -98,12 +104,12 @@ Personal browser startpage with a terminal "rice" look. Built with vanilla HTML,
 
 **Top bar and fetch**
 - Clock with seconds in the center; date and ⚙ button on the right
-- A "fetch" panel at the bottom with a spinning ASCII octahedron (donut.c technique), user@host, greeting, date, theme, tile/link/tag counts, a year progress bar and a mini calendar
+- A "fetch" panel, at the bottom or at the top (right below the bar), with a spinning ASCII octahedron (donut.c technique), user@host, greeting, day of the year (e.g. 338 of 365), theme, tile/link/tag counts, a year progress bar and a mini calendar
 
 **Appearance**
-- 6 themes: kanagawa (default), kanagawa dragon, tokyo night, gruvbox material, everforest and everblush
+- 9 dark themes: kanagawa dragon (default), gruvbox material, gruvbox soft, everforest, everblush, nord, melange, ayu mirage and one dark
 - 5 monospace Google Fonts (JetBrains Mono, Fira Code, IBM Plex Mono, Geist Mono and Space Mono), loaded only when chosen
-- Settings for top bar size, text size, link spacing and octahedron speed
+- Settings for layout style, top bar size, text size, link spacing, fetch position and octahedron speed
 - **Background image:** upload an image from the panel and adjust its opacity. It is scaled down to at most 1920px and stored in the browser.
 - Every change previews instantly but only sticks when you click **salvar** (save). Esc or closing discards it.
 
