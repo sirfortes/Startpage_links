@@ -92,8 +92,8 @@ main {
 /* ícone: marca monocromática ou letra num quadradinho de contorno */
 .ico { width: 1.15em; height: 1.15em; flex: none; display: inline-grid; place-items: center; }
 .ico svg { width: 100%; height: 100%; fill: currentColor; }
-.ico.l { border: 1.5px solid currentColor; border-radius: 28%; font-size: .9em; }
-.ico.l i { font-style: normal; font-weight: 700; font-size: .72em; line-height: 1; }
+.ico.lt { border: 1.5px solid currentColor; border-radius: 28%; font-size: .9em; }
+.ico.lt i { font-style: normal; font-weight: 700; font-size: .72em; line-height: 1; }
 
 /* estilo 1 · lista: ícone pequeno + nome */
 .st-list .a {
@@ -518,7 +518,7 @@ function iconHTML(url, label) {
   const k = iconKey(url);
   if (k) return `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${ICON_PATHS[k]}"/></svg></span>`;
   const ch = (String(label || '').trim().match(/[\p{L}\p{N}]/u) || ['•'])[0].toUpperCase();
-  return `<span class="ico l" aria-hidden="true"><i>${esc(ch)}</i></span>`;
+  return `<span class="ico lt" aria-hidden="true"><i>${esc(ch)}</i></span>`;
 }
 
 /* ═══════════════════════════════════
