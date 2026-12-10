@@ -87,6 +87,11 @@ main {
 .gl { display: grid; grid-template-columns: repeat(var(--per), var(--itemw)); column-gap: var(--gapx); }
 /* direção vertical: N links por coluna, de cima para baixo; passando disso, começa outra coluna ao lado */
 .vert .gl { grid-auto-flow: column; grid-template-columns: none; grid-template-rows: repeat(var(--rows), auto); grid-auto-columns: var(--itemw); }
+/* na vertical, as tags também ficam lado a lado dentro da tile, e as tiles numa faixa só (todas com a mesma altura);
+   cada tile tem a largura do que tem dentro; se não couber na tela, as tags/tiles quebram para baixo */
+#links.vert { flex-wrap: wrap; }
+.vert .tile { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px 30px; max-width: 100%; }
+.vert .tag + .tag { margin-top: 0; }
 .empty { color: var(--dim); text-align: center; line-height: 1.8; }
 
 /* ícone: marca monocromática ou letra num quadradinho de contorno */
@@ -694,7 +699,9 @@ function renderLinks() {
   const html = tiles.map(t => `<section class="tile"><div class="ttl">${esc(t.name || 'tile')}</div>
     ${t.tags.map(g => `<div class="tag">${g.name.trim() ? `<h2 class="tname">${esc(g.name)}<small>${g.links.length}</small></h2>` : ''}
       <div class="gl" style="--rows:${Math.min(s.perRow, g.links.length)}">${g.links.map(item).join('')}</div></div>`).join('')}</section>`);
-  // N colunas (quantas tiles cabem lado a lado); na ordem do editor, cada tile vai para a coluna mais curta
+  // vertical: as tiles ficam lado a lado numa faixa, cada uma do tamanho do que tem dentro
+  if (s.flow === 'v') { linksEl.innerHTML = html.join(''); return; }
+  // horizontal: N colunas (quantas tiles cabem lado a lado); na ordem do editor, cada tile vai para a coluna mais curta
   const n = Math.min(z.cols, tiles.length);
   const rowH = s.style === 'list' ? 1 : s.style === 'icons' ? 3.6 : 4.4;
   const rowsOf = g => s.flow === 'v' ? Math.min(s.perRow, g.links.length) : Math.ceil(g.links.length / s.perRow);
